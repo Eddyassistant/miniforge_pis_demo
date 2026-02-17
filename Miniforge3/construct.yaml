@@ -29,7 +29,7 @@ license_file: {{ os.environ.get("MINIFORGE_LICENSE_OVERRIDE", "../LICENSE") }}
 # During the interactive installation, these variables are checked.
 # During batch installation, conda is never initialized
 initialize_conda: True
-initialize_by_default: False
+initialize_by_default: True
 
 user_requested_specs:
   - python 3.12.*
