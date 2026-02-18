@@ -209,11 +209,12 @@ conda install https://github.com/philipnickel/miniforge_pis_demo/releases/latest
 ```sh
 dtu-pyenv
 ```
-
 This opens an interactive terminal interface where you can:
 - See which course environments are already installed
 - Browse available course environments (filterable by course name/number)
 - Select and install multiple environments at once
+
+
 
 
 ## Release
