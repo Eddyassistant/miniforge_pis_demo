@@ -1,7 +1,6 @@
 name: Auto-update mamba
 on:
-  schedule:
-    - cron: "0 */6 * * *"
+  workflow_dispatch:
 jobs:
   createPullRequest:
     runs-on: ubuntu-slim

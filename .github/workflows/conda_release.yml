@@ -1,7 +1,6 @@
 name: Check for new conda releases
 on:
-  schedule:
-    - cron: "0 */6 * * *"
+  workflow_dispatch:
 jobs:
   check_conda_release:
     name: "Check for release and open issue"
