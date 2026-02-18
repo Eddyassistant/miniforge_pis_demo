@@ -6,6 +6,12 @@ on:
     tags: ["*"]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "CalVer tag to embed as MINIFORGE_VERSION"
+        required: false
+        default: ""
 
 jobs:
   build:
@@ -72,7 +78,9 @@ jobs:
           TARGET_PLATFORM: ${{ matrix.TARGET_PLATFORM }}
           TEST_IMAGE_NAMES: ${{ matrix.TEST_IMAGE_NAMES }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+          if [[ -n "${{ inputs.tag }}" ]]; then
+            export MINIFORGE_VERSION="${{ inputs.tag }}";
+          elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
             export MINIFORGE_VERSION=${GITHUB_REF##*/};
           fi
           if [[ "$OS_NAME" == "Linux" ]]; then

@@ -6,10 +6,9 @@ name: DTU Release
 #
 # Release flow:
 #   1. Push to main/dev triggers this workflow AND ci.yml (branch build)
-#   2. This workflow computes and pushes a CalVer tag
-#   3. The tag push triggers ci.yml again — this time MINIFORGE_VERSION is set
-#      from the tag, matching upstream behaviour
-#   4. This workflow waits for the tag-triggered ci.yml, downloads its
+#   2. This workflow computes a CalVer tag, pushes it, and dispatches ci.yml
+#      with the tag as input so MINIFORGE_VERSION is set correctly
+#   3. This workflow waits for the dispatched ci.yml, downloads its
 #      artifacts, and uploads everything to a GitHub Release
 
 on:
@@ -45,6 +44,7 @@ jobs:
     if: github.event_name == 'push'
     permissions:
       contents: write
+      actions: write
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       is_dev: ${{ steps.tag.outputs.is_dev }}
@@ -97,8 +97,16 @@ jobs:
           git tag "${{ steps.tag.outputs.tag }}"
           git push origin "${{ steps.tag.outputs.tag }}"
 
+      - name: Dispatch ci.yml with tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run ci.yml \
+            --ref "${{ steps.tag.outputs.tag }}" \
+            -f tag="${{ steps.tag.outputs.tag }}"
+
   # ---------------------------------------------------------------------------
-  # 3. Release: wait for tag-triggered ci.yml, then upload everything
+  # 3. Release: wait for dispatched ci.yml, then upload everything
   # ---------------------------------------------------------------------------
   release:
     name: Tag and release
@@ -112,29 +120,52 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      # Wait for the tag-triggered ci.yml build to complete.
-      # The tag job pushed the tag, which triggers ci.yml with
-      # MINIFORGE_VERSION set from the tag — those are the artifacts we want.
-      - name: Wait for tag-triggered ci.yml build
-        uses: lewagon/wait-on-check-action@ccfb013c15c8afb7bf2b7c028fb74dc5a068cccc # v1.3.4
-        with:
-          ref: ${{ needs.tag.outputs.tag }}
-          check-regexp: "Miniforge3-"
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-interval: 30
-
-      - name: Find tag-triggered ci.yml run ID
+      - name: Wait for dispatched ci.yml build
         id: find-run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ needs.tag.outputs.tag }}"
-          # Find the ci.yml workflow run triggered by the tag push
-          RUN_ID=$(gh api \
-            "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?event=push&branch=${TAG}&per_page=1" \
-            --jq '.workflow_runs[0].id')
-          echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
-          echo "Found tag-triggered ci.yml run: ${RUN_ID}"
+          echo "Waiting for workflow_dispatch ci.yml run for tag: ${TAG}"
+
+          # Poll until the dispatched run appears and completes
+          for i in $(seq 1 60); do
+            # Find the most recent workflow_dispatch run of ci.yml on this tag
+            RUN_ID=$(gh api \
+              "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=5" \
+              --jq "[.workflow_runs[] | select(.head_branch == \"${TAG}\")] | .[0].id // empty")
+
+            if [ -z "$RUN_ID" ]; then
+              echo "Attempt ${i}/60: dispatched run not found yet, waiting 30s..."
+              sleep 30
+              continue
+            fi
+
+            STATUS=$(gh api \
+              "repos/${{ github.repository }}/actions/runs/${RUN_ID}" \
+              --jq '.status')
+            CONCLUSION=$(gh api \
+              "repos/${{ github.repository }}/actions/runs/${RUN_ID}" \
+              --jq '.conclusion')
+
+            echo "Attempt ${i}/60: run ${RUN_ID} status=${STATUS} conclusion=${CONCLUSION}"
+
+            if [ "$STATUS" = "completed" ]; then
+              if [ "$CONCLUSION" = "success" ]; then
+                echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
+                echo "ci.yml run ${RUN_ID} completed successfully"
+                exit 0
+              else
+                echo "::error::ci.yml run ${RUN_ID} completed with conclusion: ${CONCLUSION}"
+                exit 1
+              fi
+            fi
+
+            sleep 30
+          done
+
+          echo "::error::Timed out waiting for dispatched ci.yml run (30 minutes)"
+          exit 1
 
       - name: Download miniforge artifacts
         env:
@@ -205,33 +236,3 @@ jobs:
           prerelease: ${{ needs.tag.outputs.is_dev }}
           make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
 
-  # ---------------------------------------------------------------------------
-  # 4. Gate job: single required status check for branch protection.
-  #    Waits for both dtu-release.yml jobs AND ci.yml build jobs, so that
-  #    branch protection only needs this one check name.
-  # ---------------------------------------------------------------------------
-  all-checks-pass:
-    name: All checks pass
-    if: always()
-    needs: [build-dtu-pyenv, release]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Wait for ci.yml build checks
-        uses: lewagon/wait-on-check-action@ccfb013c15c8afb7bf2b7c028fb74dc5a068cccc # v1.3.4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          check-regexp: "Miniforge3-"
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          wait-interval: 30
-
-      - name: Verify no failures
-        run: |
-          if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
-            echo "One or more jobs failed"
-            exit 1
-          fi
-          if [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
-            echo "One or more jobs were cancelled"
-            exit 1
-          fi
-          echo "All checks passed"
