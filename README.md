@@ -161,7 +161,7 @@ echo "Done! Restart your terminal to use conda."
 
 ```powershell
 $BASE_URL = "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
+irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:ProgramData\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
 ```
 
 #### VS Code
@@ -175,7 +175,7 @@ irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps
 
 ```powershell
 $BASE_URL = "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
+irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:ProgramData\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
 ```
 
 ### Uninstall
@@ -207,7 +207,7 @@ irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscod
 
 ```powershell
 $BASE_URL = "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
+irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:ProgramData\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
 ```
 
 #### VS Code
@@ -221,7 +221,7 @@ irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscod
 
 ```powershell
 $BASE_URL = "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
+irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:ProgramData\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
 ```
 
 ---

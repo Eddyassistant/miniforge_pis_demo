@@ -118,7 +118,6 @@ function Install-Extensions {
         "ms-python.flake8"
         "ms-python.mypy-type-checker"
         "ms-python.vscode-pylance"
-        "kevinrose.vscode-python-indent"
 
         # Jupyter support
         "ms-toolsai.jupyter"

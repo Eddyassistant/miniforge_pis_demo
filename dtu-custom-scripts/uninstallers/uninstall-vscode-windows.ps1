@@ -70,7 +70,7 @@ foreach ($path in $vscodePaths) {
             Write-Host "  Running uninstaller for: $path"
             $process = Start-Process -FilePath $uninstallerPath -ArgumentList "/SILENT" -Wait -PassThru
             if ($process.ExitCode -ne 0) {
-                Write-Host "  Uninstaller failed — removing manually" -ForegroundColor Yellow
+                Write-Host "  Uninstaller failed - removing manually" -ForegroundColor Yellow
                 Remove-Item -Path $path -Recurse -Force -ErrorAction Stop
             }
         }
