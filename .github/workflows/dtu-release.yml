@@ -236,3 +236,31 @@ jobs:
           prerelease: ${{ needs.tag.outputs.is_dev }}
           make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
 
+      # Update rolling "dev" release so releases/download/dev/... always works
+      - name: Update rolling dev release
+        if: needs.tag.outputs.is_dev == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.tag.outputs.tag }}"
+
+          # Delete existing dev release and tag if they exist
+          gh release delete dev --yes --cleanup-tag 2>/dev/null || true
+
+          # Create new dev release pointing at the same commit
+          gh release create dev \
+            --target "${{ github.sha }}" \
+            --title "dev (${TAG})" \
+            --notes "Rolling pre-release tracking the latest dev build. Currently: \`${TAG}\`." \
+            --prerelease \
+            --latest=false
+
+          # Upload all the same assets to the dev release
+          gh release upload dev \
+            artifacts/Miniforge3-*/* \
+            artifacts/dtu-pyenv-conda-package/**/*.conda \
+            artifacts/dtu-custom-scripts.zip \
+            dtu-custom-scripts/vscode/* \
+            dtu-custom-scripts/uninstallers/* \
+            --clobber
+
