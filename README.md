@@ -45,11 +45,17 @@ Restart your terminal after running any install or uninstall command.
 
 ```sh
 export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh
+echo "Downloading Miniforge3..." && \
+curl -fLo Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && \
+echo "Installing Miniforge3 to ${HOME}/miniforge3..." && \
+bash Miniforge3.sh -b -p "${HOME}/miniforge3" && \
+echo "Initializing conda..." && \
+source "${HOME}/miniforge3/etc/profile.d/conda.sh" && \
+conda init bash zsh && \
+echo "Cleaning up..." && \
+rm -f Miniforge3.sh && \
+echo "Done! Restart your terminal to use conda."
 ```
-
-The `-bu` flags run in batch mode (no prompts) and update an existing
-installation if present.
 
 #### VS Code
 
@@ -62,7 +68,18 @@ export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/lat
 
 ```sh
 export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh && /bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")"
+echo "Downloading Miniforge3..." && \
+curl -fLo Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && \
+echo "Installing Miniforge3 to ${HOME}/miniforge3..." && \
+bash Miniforge3.sh -b -p "${HOME}/miniforge3" && \
+echo "Initializing conda..." && \
+source "${HOME}/miniforge3/etc/profile.d/conda.sh" && \
+conda init bash zsh && \
+echo "Cleaning up..." && \
+rm -f Miniforge3.sh && \
+echo "Miniforge3 installed!" && \
+/bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")" && \
+echo "Done! Restart your terminal to use conda."
 ```
 
 ### Uninstall
@@ -94,7 +111,17 @@ export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/lat
 
 ```sh
 export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")" && curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")" && \
+echo "Downloading Miniforge3..." && \
+curl -fLo Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && \
+echo "Installing Miniforge3 to ${HOME}/miniforge3..." && \
+bash Miniforge3.sh -b -p "${HOME}/miniforge3" && \
+echo "Initializing conda..." && \
+source "${HOME}/miniforge3/etc/profile.d/conda.sh" && \
+conda init bash zsh && \
+echo "Cleaning up..." && \
+rm -f Miniforge3.sh && \
+echo "Done! Restart your terminal to use conda."
 ```
 
 #### VS Code
@@ -108,7 +135,20 @@ export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/lat
 
 ```sh
 export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
-/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-vscode-macos.sh")" && /bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")" && curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh && /bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-vscode-macos.sh")" && \
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")" && \
+echo "Downloading Miniforge3..." && \
+curl -fLo Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && \
+echo "Installing Miniforge3 to ${HOME}/miniforge3..." && \
+bash Miniforge3.sh -b -p "${HOME}/miniforge3" && \
+echo "Initializing conda..." && \
+source "${HOME}/miniforge3/etc/profile.d/conda.sh" && \
+conda init bash zsh && \
+echo "Cleaning up..." && \
+rm -f Miniforge3.sh && \
+echo "Miniforge3 installed!" && \
+/bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")" && \
+echo "Done! Restart your terminal to use conda."
 ```
 
 ---
