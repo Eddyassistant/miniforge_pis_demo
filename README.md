@@ -43,10 +43,37 @@ Latest installers with **Python 3.12** in the base environment:
 
 ## Oneliners
 
-All oneliners below use the latest release. Restart your terminal after running
-any install or uninstall command.
+All oneliners below use `$BASE_URL`. Set it once, then copy-paste any command.
+Restart your terminal after running any install or uninstall command.
 
-### Install
+### Step 1: Set base URL
+
+Pick **one** of the following and run it first. This sets `BASE_URL` for the
+rest of your terminal session.
+
+#### macOS / Linux
+
+```sh
+# Latest release (default):
+export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
+
+# Dev pre-release (uncomment to test):
+# export BASE_URL="https://github.com/philipnickel/miniforge_pis_demo/releases/download/2026.1-dev.1"
+```
+
+#### Windows (PowerShell)
+
+```powershell
+# Latest release (default):
+$BASE_URL = "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download"
+
+# Dev pre-release (uncomment to test):
+# $BASE_URL = "https://github.com/philipnickel/miniforge_pis_demo/releases/download/2026.1-dev.1"
+```
+
+### Step 2: Run oneliners
+
+#### Install
 
 | Action | macOS / Linux | Windows (PowerShell) |
 |--------|---------------|----------------------|
@@ -54,7 +81,7 @@ any install or uninstall command.
 | VS Code | [command](#install-vs-code--macos) | [command](#install-vs-code--windows) |
 | Both | [command](#install-both--macos--linux) | [command](#install-both--windows) |
 
-### Uninstall
+#### Uninstall
 
 | Action | macOS / Linux | Windows (PowerShell) |
 |--------|---------------|----------------------|
@@ -62,7 +89,7 @@ any install or uninstall command.
 | VS Code | [command](#uninstall-vs-code--macos) | [command](#uninstall-vs-code--windows) |
 | Both | [command](#uninstall-both--macos--linux) | [command](#uninstall-both--windows) |
 
-### Nuke (uninstall + reinstall)
+#### Nuke (uninstall + reinstall)
 
 | Action | macOS / Linux | Windows (PowerShell) |
 |--------|---------------|----------------------|
@@ -75,7 +102,7 @@ any install or uninstall command.
 ### Install Miniforge3 — macOS / Linux
 
 ```sh
-curl -fLo /tmp/Miniforge3.sh "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh
+curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh
 ```
 
 The `-bu` flags run in batch mode (no prompts) and update an existing
@@ -84,103 +111,103 @@ installation if present.
 ### Install Miniforge3 — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
+irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
 ```
 
 ### Install VS Code — macOS
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-macos.sh)"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")"
 ```
 
 ### Install VS Code — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
+irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
 ```
 
 ### Install Both — macOS / Linux
 
 ```sh
-curl -fLo /tmp/Miniforge3.sh "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh && /bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-macos.sh)"
+curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh && /bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")"
 ```
 
 ### Install Both — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
+irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
 ```
 
 ### Uninstall Miniforge3 — macOS / Linux
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-macos.sh)"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")"
 ```
 
 ### Uninstall Miniforge3 — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"
+irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"
 ```
 
 ### Uninstall VS Code — macOS
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-macos.sh)"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-vscode-macos.sh")"
 ```
 
 ### Uninstall VS Code — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force
+irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force
 ```
 
 ### Uninstall Both — macOS / Linux
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-macos.sh)" && /bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-macos.sh)"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-vscode-macos.sh")" && /bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")"
 ```
 
 ### Uninstall Both — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"
+irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"
 ```
 
 ### Nuke Miniforge3 — macOS / Linux
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-macos.sh)" && curl -fLo /tmp/Miniforge3.sh "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")" && curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh
 ```
 
 ### Nuke Miniforge3 — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
+irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"
 ```
 
 ### Nuke VS Code — macOS
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-macos.sh)" && /bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-macos.sh)"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-vscode-macos.sh")" && /bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")"
 ```
 
 ### Nuke VS Code — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
+irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
 ```
 
 ### Nuke Everything — macOS / Linux
 
 ```sh
-/bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-macos.sh)" && /bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-macos.sh)" && curl -fLo /tmp/Miniforge3.sh "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh && /bin/bash -c "$(curl -fsSL https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-macos.sh)"
+/bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-vscode-macos.sh")" && /bin/bash -c "$(curl -fsSL "$BASE_URL/uninstall-conda-macos.sh")" && curl -fLo /tmp/Miniforge3.sh "$BASE_URL/Miniforge3-$(uname -s)-$(uname -m).sh" && bash /tmp/Miniforge3.sh -bu && ~/miniforge3/bin/conda init && rm -f /tmp/Miniforge3.sh && /bin/bash -c "$(curl -fsSL "$BASE_URL/install-vscode-macos.sh")"
 ```
 
 ### Nuke Everything — Windows
 
 ```powershell
-irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
+irm "$BASE_URL/uninstall-vscode-windows.ps1" -OutFile "$env:TEMP\uninstall-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-vscode.ps1" -Force; irm "$BASE_URL/uninstall-conda-windows.ps1" -OutFile "$env:TEMP\uninstall-conda.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\uninstall-conda.ps1"; irm "$BASE_URL/Miniforge3-Windows-x86_64.exe" -OutFile "$env:TEMP\Miniforge3.exe"; Start-Process "$env:TEMP\Miniforge3.exe" "/S" -NoNewWindow -Wait; & "$env:USERPROFILE\miniforge3\condabin\conda.bat" init; del "$env:TEMP\Miniforge3.exe"; irm "$BASE_URL/install-vscode-windows.ps1" -OutFile "$env:TEMP\install-vscode.ps1"; powershell -ExecutionPolicy Bypass -File "$env:TEMP\install-vscode.ps1"
 ```
 
 ---
@@ -201,7 +228,7 @@ conda environments. It fetches available environments from the
 #### Install dtu-pyenv
 
 ```sh
-conda install https://github.com/philipnickel/miniforge_pis_demo/releases/latest/download/dtu-pyenv-0.1.0-pyh4616a5c_0.conda
+conda install "$BASE_URL/dtu-pyenv-0.1.0-pyh4616a5c_0.conda"
 ```
 
 #### Usage

@@ -1,0 +1,237 @@
+name: DTU Release
+
+# Runs alongside "Build miniforge" (ci.yml). Handles everything DTU-specific:
+# dtu-pyenv build, auto-tagging, release upload, and the gate check.
+# Keeping this separate from ci.yml minimises the diff with upstream miniforge.
+#
+# Release flow:
+#   1. Push to main/dev triggers this workflow AND ci.yml (branch build)
+#   2. This workflow computes and pushes a CalVer tag
+#   3. The tag push triggers ci.yml again — this time MINIFORGE_VERSION is set
+#      from the tag, matching upstream behaviour
+#   4. This workflow waits for the tag-triggered ci.yml, downloads its
+#      artifacts, and uploads everything to a GitHub Release
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Build dtu-pyenv conda package
+  # ---------------------------------------------------------------------------
+  build-dtu-pyenv:
+    name: Build dtu-pyenv
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Build conda package
+        uses: prefix-dev/rattler-build-action@5181e1960c2bbd84537e94b18586475dc1f63309 # v0.2.34
+        with:
+          recipe-path: dtu-custom-scripts/dtu-pyenv/recipe.yaml
+          artifact-name: dtu-pyenv-conda-package
+          upload-artifact: true
+
+  # ---------------------------------------------------------------------------
+  # 2. Compute and push CalVer tag (only on push to main/dev)
+  # ---------------------------------------------------------------------------
+  tag:
+    name: Compute and push tag
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      is_dev: ${{ steps.tag.outputs.is_dev }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Compute next tag
+        id: tag
+        run: |
+          YEAR=$(date +%Y)
+          BRANCH="${GITHUB_REF##refs/heads/}"
+
+          if [ "$BRANCH" = "main" ]; then
+            # CalVer: YYYY.N (e.g. 2025.1, 2025.2)
+            LAST=$(git tag -l "${YEAR}.*" --sort=-v:refname \
+              | grep -E "^${YEAR}\.[0-9]+$" \
+              | head -1 \
+              | sed "s/${YEAR}\.//" || true)
+            NEXT=${LAST:+$((LAST + 1))}
+            NEXT=${NEXT:-1}
+            TAG="${YEAR}.${NEXT}"
+            IS_DEV=false
+          else
+            # Dev: YYYY.N-dev.M (e.g. 2025.3-dev.1, 2025.3-dev.2)
+            MAIN_LAST=$(git tag -l "${YEAR}.*" --sort=-v:refname \
+              | grep -E "^${YEAR}\.[0-9]+$" \
+              | head -1 \
+              | sed "s/${YEAR}\.//" || true)
+            MAIN_NEXT=${MAIN_LAST:+$((MAIN_LAST + 1))}
+            MAIN_NEXT=${MAIN_NEXT:-1}
+            DEV_LAST=$(git tag -l "${YEAR}.${MAIN_NEXT}-dev.*" --sort=-v:refname \
+              | head -1 \
+              | sed "s/${YEAR}\.${MAIN_NEXT}-dev\.//" || true)
+            DEV_NEXT=${DEV_LAST:+$((DEV_LAST + 1))}
+            DEV_NEXT=${DEV_NEXT:-1}
+            TAG="${YEAR}.${MAIN_NEXT}-dev.${DEV_NEXT}"
+            IS_DEV=true
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "is_dev=${IS_DEV}" >> "$GITHUB_OUTPUT"
+          echo "Computed tag: ${TAG} (dev: ${IS_DEV})"
+        shell: bash
+
+      - name: Create and push tag
+        run: |
+          git tag "${{ steps.tag.outputs.tag }}"
+          git push origin "${{ steps.tag.outputs.tag }}"
+
+  # ---------------------------------------------------------------------------
+  # 3. Release: wait for tag-triggered ci.yml, then upload everything
+  # ---------------------------------------------------------------------------
+  release:
+    name: Tag and release
+    runs-on: ubuntu-latest
+    needs: [build-dtu-pyenv, tag]
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      # Wait for the tag-triggered ci.yml build to complete.
+      # The tag job pushed the tag, which triggers ci.yml with
+      # MINIFORGE_VERSION set from the tag — those are the artifacts we want.
+      - name: Wait for tag-triggered ci.yml build
+        uses: lewagon/wait-on-check-action@ccfb013c15c8afb7bf2b7c028fb74dc5a068cccc # v1.3.4
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+          check-regexp: "Miniforge3-"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-interval: 30
+
+      - name: Find tag-triggered ci.yml run ID
+        id: find-run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.tag.outputs.tag }}"
+          # Find the ci.yml workflow run triggered by the tag push
+          RUN_ID=$(gh api \
+            "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?event=push&branch=${TAG}&per_page=1" \
+            --jq '.workflow_runs[0].id')
+          echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "Found tag-triggered ci.yml run: ${RUN_ID}"
+
+      - name: Download miniforge artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID="${{ steps.find-run.outputs.run_id }}"
+          echo "Downloading artifacts from ci.yml run: ${RUN_ID}"
+          gh run download "${RUN_ID}" --dir artifacts/
+
+      # Download dtu-pyenv artifact from this workflow run
+      - name: Download dtu-pyenv artifact
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.2
+        with:
+          name: dtu-pyenv-conda-package
+          path: artifacts/dtu-pyenv-conda-package/
+
+      - name: List downloaded artifacts
+        run: find artifacts/ -type f | sort
+
+      - name: Package DTU custom scripts
+        run: |
+          cd dtu-custom-scripts
+          zip -r ../artifacts/dtu-custom-scripts.zip . \
+            -x "dtu-pyenv/*" \
+            -x "**/__pycache__/*"
+        shell: bash
+
+      - name: Upload installers to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: artifacts/Miniforge3-*/*
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          file_glob: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+      - name: Upload dtu-pyenv to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: artifacts/dtu-pyenv-conda-package/**/*.conda
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          file_glob: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+      - name: Upload individual scripts to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: dtu-custom-scripts/{vscode,uninstallers}/*
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          file_glob: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+      - name: Upload scripts zip to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: artifacts/dtu-custom-scripts.zip
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+  # ---------------------------------------------------------------------------
+  # 4. Gate job: single required status check for branch protection.
+  #    Waits for both dtu-release.yml jobs AND ci.yml build jobs, so that
+  #    branch protection only needs this one check name.
+  # ---------------------------------------------------------------------------
+  all-checks-pass:
+    name: All checks pass
+    if: always()
+    needs: [build-dtu-pyenv, release]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait for ci.yml build checks
+        uses: lewagon/wait-on-check-action@ccfb013c15c8afb7bf2b7c028fb74dc5a068cccc # v1.3.4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          check-regexp: "Miniforge3-"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          wait-interval: 30
+
+      - name: Verify no failures
+        run: |
+          if [[ "${{ contains(needs.*.result, 'failure') }}" == "true" ]]; then
+            echo "One or more jobs failed"
+            exit 1
+          fi
+          if [[ "${{ contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
+            echo "One or more jobs were cancelled"
+            exit 1
+          fi
+          echo "All checks passed"
