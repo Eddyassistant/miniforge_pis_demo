@@ -1,0 +1,229 @@
+name: DTU Release
+
+# Runs alongside "Build miniforge" (ci.yml). Handles everything DTU-specific:
+# auto-tagging, release upload, and scripts packaging.
+# Keeping this separate from ci.yml minimises the diff with upstream miniforge.
+#
+# Release flow:
+#   1. Push to main/dev triggers this workflow AND ci.yml (branch build)
+#   2. This workflow computes a CalVer tag, pushes it, and dispatches ci.yml
+#      with the tag as input so MINIFORGE_VERSION is set correctly
+#   3. This workflow waits for the dispatched ci.yml, downloads its
+#      artifacts, and uploads everything to a GitHub Release
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Compute and push CalVer tag (only on push to main/dev)
+  # ---------------------------------------------------------------------------
+  tag:
+    name: Compute and push tag
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      actions: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      is_dev: ${{ steps.tag.outputs.is_dev }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+
+      - name: Compute next tag
+        id: tag
+        run: |
+          YEAR=$(date +%Y)
+          BRANCH="${GITHUB_REF##refs/heads/}"
+
+          if [ "$BRANCH" = "main" ]; then
+            # CalVer: YYYY.N (e.g. 2025.1, 2025.2)
+            LAST=$(git tag -l "${YEAR}.*" --sort=-v:refname \
+              | grep -E "^${YEAR}\.[0-9]+$" \
+              | head -1 \
+              | sed "s/${YEAR}\.//" || true)
+            NEXT=${LAST:+$((LAST + 1))}
+            NEXT=${NEXT:-1}
+            TAG="${YEAR}.${NEXT}"
+            IS_DEV=false
+          else
+            # Dev: YYYY.N-dev.M (e.g. 2025.3-dev.1, 2025.3-dev.2)
+            MAIN_LAST=$(git tag -l "${YEAR}.*" --sort=-v:refname \
+              | grep -E "^${YEAR}\.[0-9]+$" \
+              | head -1 \
+              | sed "s/${YEAR}\.//" || true)
+            MAIN_NEXT=${MAIN_LAST:+$((MAIN_LAST + 1))}
+            MAIN_NEXT=${MAIN_NEXT:-1}
+            DEV_LAST=$(git tag -l "${YEAR}.${MAIN_NEXT}-dev.*" --sort=-v:refname \
+              | head -1 \
+              | sed "s/${YEAR}\.${MAIN_NEXT}-dev\.//" || true)
+            DEV_NEXT=${DEV_LAST:+$((DEV_LAST + 1))}
+            DEV_NEXT=${DEV_NEXT:-1}
+            TAG="${YEAR}.${MAIN_NEXT}-dev.${DEV_NEXT}"
+            IS_DEV=true
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "is_dev=${IS_DEV}" >> "$GITHUB_OUTPUT"
+          echo "Computed tag: ${TAG} (dev: ${IS_DEV})"
+        shell: bash
+
+      - name: Create and push tag
+        run: |
+          git tag "${{ steps.tag.outputs.tag }}"
+          git push origin "${{ steps.tag.outputs.tag }}"
+
+      - name: Dispatch ci.yml with tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh workflow run ci.yml \
+            --ref "${{ steps.tag.outputs.tag }}" \
+            -f tag="${{ steps.tag.outputs.tag }}"
+
+  # ---------------------------------------------------------------------------
+  # 2. Release: wait for dispatched ci.yml, then upload everything
+  # ---------------------------------------------------------------------------
+  release:
+    name: Tag and release
+    runs-on: ubuntu-latest
+    needs: [tag]
+    if: github.event_name == 'push'
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Wait for dispatched ci.yml build
+        id: find-run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.tag.outputs.tag }}"
+          echo "Waiting for workflow_dispatch ci.yml run for tag: ${TAG}"
+
+          # Poll until the dispatched run appears and completes
+          for i in $(seq 1 60); do
+            # Find the most recent workflow_dispatch run of ci.yml on this tag
+            RUN_ID=$(gh api \
+              "repos/${{ github.repository }}/actions/workflows/ci.yml/runs?event=workflow_dispatch&per_page=5" \
+              --jq "[.workflow_runs[] | select(.head_branch == \"${TAG}\")] | .[0].id // empty")
+
+            if [ -z "$RUN_ID" ]; then
+              echo "Attempt ${i}/60: dispatched run not found yet, waiting 30s..."
+              sleep 30
+              continue
+            fi
+
+            STATUS=$(gh api \
+              "repos/${{ github.repository }}/actions/runs/${RUN_ID}" \
+              --jq '.status')
+            CONCLUSION=$(gh api \
+              "repos/${{ github.repository }}/actions/runs/${RUN_ID}" \
+              --jq '.conclusion')
+
+            echo "Attempt ${i}/60: run ${RUN_ID} status=${STATUS} conclusion=${CONCLUSION}"
+
+            if [ "$STATUS" = "completed" ]; then
+              if [ "$CONCLUSION" = "success" ]; then
+                echo "run_id=${RUN_ID}" >> "$GITHUB_OUTPUT"
+                echo "ci.yml run ${RUN_ID} completed successfully"
+                exit 0
+              else
+                echo "::error::ci.yml run ${RUN_ID} completed with conclusion: ${CONCLUSION}"
+                exit 1
+              fi
+            fi
+
+            sleep 30
+          done
+
+          echo "::error::Timed out waiting for dispatched ci.yml run (30 minutes)"
+          exit 1
+
+      - name: Download miniforge artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID="${{ steps.find-run.outputs.run_id }}"
+          echo "Downloading artifacts from ci.yml run: ${RUN_ID}"
+          gh run download "${RUN_ID}" --dir artifacts/
+
+      - name: List downloaded artifacts
+        run: find artifacts/ -type f | sort
+
+      - name: Package DTU custom scripts
+        run: |
+          cd dtu-custom-scripts
+          zip -r ../artifacts/dtu-custom-scripts.zip . \
+            -x "**/__pycache__/*"
+        shell: bash
+
+      - name: Upload installers to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: artifacts/Miniforge3-*/*
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          file_glob: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+      - name: Upload individual scripts to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: dtu-custom-scripts/{vscode,uninstallers}/*
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          file_glob: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+      - name: Upload scripts zip to release
+        uses: svenstaro/upload-release-action@6b7fa9f267e90b50a19fef07b3596790bb941741 # v2.11.3
+        with:
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          file: artifacts/dtu-custom-scripts.zip
+          tag: ${{ needs.tag.outputs.tag }}
+          overwrite: true
+          prerelease: ${{ needs.tag.outputs.is_dev }}
+          make_latest: ${{ needs.tag.outputs.is_dev == 'false' }}
+
+      # Update rolling "dev" release so releases/download/dev/... always works
+      - name: Update rolling dev release
+        if: needs.tag.outputs.is_dev == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ needs.tag.outputs.tag }}"
+
+          # Delete existing dev release and tag if they exist
+          gh release delete dev --yes --cleanup-tag 2>/dev/null || true
+
+          # Create new dev release pointing at the same commit
+          gh release create dev \
+            --target "${{ github.sha }}" \
+            --title "dev (${TAG})" \
+            --notes "Rolling pre-release tracking the latest dev build. Currently: \`${TAG}\`." \
+            --prerelease \
+            --latest=false
+
+          # Upload all the same assets to the dev release
+          gh release upload dev \
+            artifacts/Miniforge3-*/* \
+            artifacts/dtu-custom-scripts.zip \
+            dtu-custom-scripts/vscode/* \
+            dtu-custom-scripts/uninstallers/* \
+            --clobber
+
