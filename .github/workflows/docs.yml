@@ -1,5 +1,6 @@
 name: Build docs
-on: [ push, pull_request ]
+# Disabled: docs page points at upstream conda-forge/miniforge, not this fork
+on: workflow_dispatch
 jobs:
   docs:
     runs-on: ubuntu-latest

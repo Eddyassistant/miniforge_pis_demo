@@ -1,4 +1,5 @@
-{% set version = os.environ.get("MINIFORGE_VERSION", "26.1.0-0") %}
+{% set version = os.environ.get("MINIFORGE_VERSION", "2025.0") %}
+{% set conda_version = "26.1.0" %}
 {% set conda_libmamba_solver_version = "25.11.0" %}
 # This file is parsed by the scripts to define
 #   - `MICROMAMBA_VERSION` in `scripts/build.sh`
@@ -7,7 +8,7 @@
 
 name: Miniforge3
 version: {{ version }}
-company: conda-forge
+company: DTU
 
 channels:
   # specifying the channel with the full URL adds two channels
@@ -29,11 +30,11 @@ license_file: {{ os.environ.get("MINIFORGE_LICENSE_OVERRIDE", "../LICENSE") }}
 # During the interactive installation, these variables are checked.
 # During batch installation, conda is never initialized
 initialize_conda: True
-initialize_by_default: False
+initialize_by_default: True
 
 user_requested_specs:
   - python 3.12.*
-  - conda >={{ version.split("-")[0] }}
+  - conda >={{ conda_version }}
   - mamba >={{ mamba_version }}
   - pip
   - dtumathtools
@@ -46,7 +47,7 @@ user_requested_specs:
 
 specs:
   - python 3.12.*
-  - conda {{ version.split("-")[0] }}
+  - conda {{ conda_version }}
   - mamba {{ mamba_version }}
   - conda-libmamba-solver {{ conda_libmamba_solver_version }}
   - pip
